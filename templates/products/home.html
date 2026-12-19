@@ -1,0 +1,308 @@
+{% extends 'base.html' %}
+
+{% block title %}ATELIER — Нова колекція одягу{% endblock %}
+
+{% block content %}
+<style>
+    .hero {
+        background: linear-gradient(135deg, #171614 0%, #2d2a26 100%);
+        color: #fff;
+        border-radius: 16px;
+        padding: 56px 36px;
+        margin-bottom: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .hero-eyebrow {
+        font-size: 0.78rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #c8c1b6;
+        font-weight: 600;
+    }
+
+    .hero h1 {
+        font-size: clamp(2rem, 4vw, 3rem);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        max-width: 620px;
+    }
+
+    .hero p {
+        color: #d8d3ca;
+        max-width: 520px;
+        font-size: 1rem;
+    }
+
+    .quick-filter {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+        margin-bottom: 44px;
+        display: grid;
+        grid-template-columns: 1.6fr 1fr 1fr 0.8fr 0.9fr auto;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .qf-field {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.9rem;
+        outline: none;
+    }
+
+    .qf-field:focus {
+        border-color: var(--text);
+        background: var(--surface);
+    }
+
+    .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 18px;
+        gap: 12px;
+    }
+
+    .section-title {
+        font-size: 1.45rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .section-link {
+        font-size: 0.9rem;
+        color: var(--muted);
+        font-weight: 500;
+    }
+
+    .section-link:hover { color: var(--text); }
+
+    .cat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 18px;
+        margin-bottom: 48px;
+    }
+
+    .cat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px rgba(20, 20, 20, 0.06);
+    }
+
+    .cat-media {
+        aspect-ratio: 4 / 3;
+        background: #efede9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: 0.85rem;
+        overflow: hidden;
+    }
+
+    .cat-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.35s ease;
+    }
+
+    .cat-card:hover .cat-media img { transform: scale(1.05); }
+
+    .cat-name {
+        padding: 14px 16px;
+        font-weight: 600;
+        font-size: 0.98rem;
+    }
+
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+        gap: 22px;
+    }
+
+    .product-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .product-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 28px rgba(20, 20, 20, 0.07);
+    }
+
+    .product-media {
+        aspect-ratio: 3 / 4;
+        background: #efede9;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    .product-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.35s ease;
+    }
+
+    .product-card:hover .product-media img { transform: scale(1.04); }
+
+    .product-body {
+        padding: 14px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+    }
+
+    .product-brand {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        font-weight: 600;
+    }
+
+    .product-name {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .product-price {
+        margin-top: auto;
+        padding-top: 8px;
+        font-size: 1.05rem;
+        font-weight: 700;
+    }
+
+    @media (max-width: 960px) {
+        .quick-filter { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 560px) {
+        .quick-filter { grid-template-columns: 1fr; }
+        .hero { padding: 38px 22px; }
+    }
+</style>
+
+<section class="hero">
+    <span class="hero-eyebrow">Колекція 2026</span>
+    <h1>Мінімалізм та комфорт на кожен день</h1>
+    <p>Натуральні тканини, вивірений крій і швидкий підбір за розміром, брендом та бюджетом.</p>
+    <a href="{% url 'catalog' %}" class="btn" style="background: #fff; color: #141414; border-color: #fff; margin-top: 6px;">
+        Відкрити каталог
+    </a>
+</section>
+
+<form action="{% url 'catalog' %}" method="get" class="quick-filter">
+    <input class="qf-field" type="text" name="q" placeholder="Назва, опис або тканина...">
+
+    <select class="qf-field" name="category">
+        <option value="">Категорія</option>
+        {% for cat in filter_categories %}
+            <option value="{{ cat.slug }}">{{ cat.name }}</option>
+        {% endfor %}
+    </select>
+
+    <select class="qf-field" name="brand">
+        <option value="">Бренд</option>
+        {% for b in brands %}
+            <option value="{{ b.slug }}">{{ b.name }}</option>
+        {% endfor %}
+    </select>
+
+    <select class="qf-field" name="size">
+        <option value="">Розмір</option>
+        {% for s in available_sizes %}
+            <option value="{{ s }}">{{ s }}</option>
+        {% endfor %}
+    </select>
+
+    <input class="qf-field" type="number" min="0" name="max_price" placeholder="Ціна до, грн">
+
+    <button type="submit" class="btn">Підібрати</button>
+</form>
+
+<div class="section-head">
+    <h2 class="section-title">Категорії</h2>
+    <a href="{% url 'catalog' %}" class="section-link">Увесь каталог →</a>
+</div>
+<div class="cat-grid">
+    {% for category in categories %}
+        <a href="{% url 'category_detail' category.slug %}" class="cat-card">
+            <div class="cat-media">
+                {% if category.image %}
+                    <img src="{{ category.image.url }}" alt="{{ category.name }}">
+                {% else %}
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 100%; height: 100%;">
+                        {% for p in category.product_set.all|slice:":4" %}
+                            {% if p.get_main_image %}
+                                <img src="{{ p.get_main_image }}" alt="{{ p.name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="cat-name" style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="text-transform: uppercase; letter-spacing: 0.04em;">{{ category.name }}</span>
+                <span style="color: var(--muted); font-size: 0.84rem; font-weight: 500;">{{ category.product_set.count }} мод. →</span>
+            </div>
+        </a>
+    {% empty %}
+        <p style="color: var(--muted);">Категорії ще не додані в адмін-панелі.</p>
+    {% endfor %}
+</div>
+
+
+<div class="section-head">
+    <h2 class="section-title">Нові надходження</h2>
+    <a href="{% url 'catalog' %}" class="section-link">Дивитися всі →</a>
+</div>
+<div class="products-grid">
+    {% for product in products %}
+        <a href="{% url 'product_detail' product.slug %}" class="product-card">
+            <div class="product-media">
+                {% if product.get_main_image %}
+                    <img src="{{ product.get_main_image }}" alt="{{ product.name }}">
+                {% else %}
+                    <span>Немає фото</span>
+                {% endif %}
+            </div>
+            <div class="product-body">
+                <div class="product-brand">{{ product.brand.name }}</div>
+                <h3 class="product-name">{{ product.name }}</h3>
+                <div class="product-price">{{ product.price }} грн</div>
+            </div>
+        </a>
+    {% empty %}
+        <p style="color: var(--muted);">Товарів поки немає. Додайте їх через /admin/.</p>
+    {% endfor %}
+</div>
+{% endblock %}

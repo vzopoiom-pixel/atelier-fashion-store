@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+
+{% block title %}Каталог — ATELIER{% endblock %}
+
+{% block content %}
+<style>
+    .catalog-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+
+    .catalog-title {
+        font-size: 1.9rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .catalog-count {
+        color: var(--muted);
+        font-size: 0.95rem;
+    }
+
+    .sort-form {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .sort-form label {
+        font-size: 0.85rem;
+        color: var(--muted);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .active-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 24px;
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 0.85rem;
+        color: var(--text);
+    }
+
+    .chip-reset {
+        background: var(--text);
+        color: #fff;
+        border-color: var(--text);
+        font-weight: 600;
+    }
+
+    .catalog-layout {
+        display: grid;
+        grid-template-columns: 270px 1fr;
+        gap: 28px;
+        align-items: start;
+    }
+
+    .filter-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        position: sticky;
+        top: 88px;
+    }
+
+    .filter-group {
+        margin-bottom: 18px;
+    }
+
+    .filter-group label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin-bottom: 8px;
+    }
+
+    .filter-input,
+    .filter-select {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.92rem;
+        outline: none;
+        transition: border-color 0.2s, background 0.2s;
+    }
+
+    .filter-input:focus,
+    .filter-select:focus {
+        border-color: var(--text);
+        background: var(--surface);
+    }
+
+    .price-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+        gap: 22px;
+    }
+
+    .product-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .product-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 28px rgba(20, 20, 20, 0.07);
+    }
+
+    .product-media {
+        aspect-ratio: 3 / 4;
+        background: #efede9;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    .product-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.35s ease;
+    }
+
+    .product-card:hover .product-media img {
+        transform: scale(1.04);
+    }
+
+    .product-body {
+        padding: 14px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+    }
+
+    .product-brand {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        font-weight: 600;
+    }
+
+    .product-name {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .product-price {
+        margin-top: auto;
+        padding-top: 8px;
+        font-size: 1.05rem;
+        font-weight: 700;
+    }
+
+    .empty-state {
+        grid-column: 1 / -1;
+        background: var(--surface);
+        border: 1px dashed var(--border);
+        border-radius: var(--radius);
+        padding: 48px 24px;
+        text-align: center;
+        color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+        .catalog-layout { grid-template-columns: 1fr; }
+        .filter-card { position: static; }
+    }
+</style>
+
+<div class="catalog-header">
+    <div>
+        <h1 class="catalog-title">Каталог одягу</h1>
+        <p class="catalog-count">Знайдено товарів: {{ products|length }}</p>
+    </div>
+
+    <form method="get" action="{% url 'catalog' %}" class="sort-form">
+        {% if selected_query %}<input type="hidden" name="q" value="{{ selected_query }}">{% endif %}
+        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+        {% if selected_brand %}<input type="hidden" name="brand" value="{{ selected_brand }}">{% endif %}
+        {% if selected_size %}<input type="hidden" name="size" value="{{ selected_size }}">{% endif %}
+        {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+        {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+
+        <label for="f-sort">Сортування:</label>
+        <select id="f-sort" name="sort" class="filter-select" style="width: auto; min-width: 210px;" onchange="this.form.submit()">
+            <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Новинки</option>
+            <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Від дешевших до дорожчих</option>
+            <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Від дорожчих до дешевших</option>
+        </select>
+    </form>
+</div>
+
+{% if selected_query or selected_category or selected_brand or selected_size or min_price or max_price %}
+    <div class="active-filters">
+        {% if selected_query %}<span class="chip">Пошук: «{{ selected_query }}»</span>{% endif %}
+        {% if selected_category %}<span class="chip">Категорія: {{ selected_category }}</span>{% endif %}
+        {% if selected_brand %}<span class="chip">Бренд: {{ selected_brand }}</span>{% endif %}
+        {% if selected_size %}<span class="chip">Розмір: {{ selected_size }}</span>{% endif %}
+        {% if min_price %}<span class="chip">Від {{ min_price }} грн</span>{% endif %}
+        {% if max_price %}<span class="chip">До {{ max_price }} грн</span>{% endif %}
+        <a href="{% url 'catalog' %}" class="chip chip-reset">Скинути все ×</a>
+    </div>
+{% endif %}
+
+<div class="catalog-layout">
+    <aside class="filter-card">
+        <form method="get" action="{% url 'catalog' %}">
+            <input type="hidden" name="sort" value="{{ selected_sort }}">
+
+            <div class="filter-group">
+                <label for="f-q">Пошук</label>
+                <input
+                    id="f-q"
+                    class="filter-input"
+                    type="text"
+                    name="q"
+                    value="{{ selected_query }}"
+                    placeholder="Назва, опис, тканина..."
+                >
+            </div>
+
+            <div class="filter-group">
+                <label for="f-cat">Категорія</label>
+                <select id="f-cat" class="filter-select" name="category">
+                    <option value="">Усі категорії</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if cat.slug == selected_category %}selected{% endif %}>
+                            {{ cat.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="f-brand">Бренд</label>
+                <select id="f-brand" class="filter-select" name="brand">
+                    <option value="">Усі бренди</option>
+                    {% for b in brands %}
+                        <option value="{{ b.slug }}" {% if b.slug == selected_brand %}selected{% endif %}>
+                            {{ b.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="f-size">Розмір в наявності</label>
+                <select id="f-size" class="filter-select" name="size">
+                    <option value="">Будь-який розмір</option>
+                    {% for s in available_sizes %}
+                        <option value="{{ s }}" {% if s == selected_size %}selected{% endif %}>
+                            {{ s }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Ціна, грн</label>
+                <div class="price-row">
+                    <input class="filter-input" type="number" min="0" name="min_price" value="{{ min_price }}" placeholder="Від">
+                    <input class="filter-input" type="number" min="0" name="max_price" value="{{ max_price }}" placeholder="До">
+                </div>
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%; margin-bottom: 8px;">Застосувати фільтри</button>
+            <a href="{% url 'catalog' %}" class="btn btn-outline" style="width: 100%;">Скинути</a>
+        </form>
+    </aside>
+
+      <section class="products-grid">
+        {% for product in products %}
+            <a href="{% url 'product_detail' product.slug %}" class="product-card">
+                <div class="product-media">
+                    {% if product.get_main_image %}
+                        <img src="{{ product.get_main_image }}" alt="{{ product.name }}">
+                    {% else %}
+                        <span>Немає фото</span>
+                    {% endif %}
+                </div>
+                <div class="product-body">
+                    <div class="product-brand">{{ product.brand.name }}</div>
+                    <h3 class="product-name">{{ product.name }}</h3>
+                    <div class="product-price">{{ product.price }} грн</div>
+                </div>
+            </a>
+        {% empty %}
+            <div class="empty-state">
+                <p style="font-size: 1.05rem; margin-bottom: 12px; color: var(--text);">За вашим запитом товарів не знайдено</p>
+                <a href="{% url 'catalog' %}" class="btn btn-outline">Показати весь каталог</a>
+            </div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

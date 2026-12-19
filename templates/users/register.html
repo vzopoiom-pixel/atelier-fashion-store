@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Реєстрація — ATELIER{% endblock %}
+
+{% block content %}
+<style>
+    .auth-wrap {
+        max-width: 460px;
+        margin: 20px auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 36px 32px;
+    }
+
+    .auth-eyebrow {
+        font-size: 0.76rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .auth-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-bottom: 24px;
+    }
+
+    .auth-form p {
+        margin-bottom: 16px;
+    }
+
+    .auth-form label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: var(--text);
+    }
+
+    .auth-form input {
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.95rem;
+        outline: none;
+        transition: border-color 0.2s, background 0.2s;
+    }
+
+    .auth-form input:focus {
+        border-color: var(--text);
+        background: var(--surface);
+    }
+
+    .auth-form .helptext,
+    .auth-form ul:not(.errorlist) {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 6px;
+        line-height: 1.45;
+    }
+
+    .auth-form ul:not(.errorlist) {
+        padding-left: 16px;
+        margin-bottom: 14px;
+    }
+
+    .auth-form .errorlist {
+        list-style: none;
+        color: #b42318;
+        background: #fef3f2;
+        border: 1px solid #fecdca;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.84rem;
+        margin-bottom: 8px;
+    }
+
+    .auth-footer {
+        margin-top: 20px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+        text-align: center;
+        font-size: 0.9rem;
+        color: var(--muted);
+    }
+
+    .auth-footer a {
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+</style>
+
+<div class="auth-wrap">
+    <span class="auth-eyebrow">ATELIER</span>
+    <h1 class="auth-title">Реєстрація</h1>
+
+    <form method="post" class="auth-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn" style="width: 100%; padding: 12px; margin-top: 8px;">
+            Зареєструватися
+        </button>
+    </form>
+
+    <div class="auth-footer">
+        Вже є акаунт? <a href="{% url 'login' %}">Увійти</a>
+    </div>
+</div>
+{% endblock %}

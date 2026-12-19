@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ category.name|title }} — Колекція ATELIER{% endblock %}
+
+{% block content %}
+<style>
+    .collection-hero {
+        background: linear-gradient(135deg, #171614 0%, #2d2a26 100%);
+        color: #fff;
+        border-radius: 16px;
+        padding: 36px;
+        margin-bottom: 24px;
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 28px;
+        align-items: center;
+    }
+
+    .col-eyebrow {
+        font-size: 0.76rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #c8c1b6;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 10px;
+    }
+
+    .col-title {
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        line-height: 1.1;
+        margin-bottom: 12px;
+    }
+
+    .col-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    .stat-pill {
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.84rem;
+        color: #f3f0ea;
+    }
+
+    .collage {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .collage img {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        display: block;
+    }
+
+    .size-bar {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 18px;
+        margin-bottom: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .size-chips {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .s-chip {
+        padding: 6px 13px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .s-chip.active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+    }
+
+    .col-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+        gap: 22px;
+    }
+
+    .product-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .product-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 28px rgba(20, 20, 20, 0.07);
+    }
+
+    .product-media {
+        aspect-ratio: 3 / 4;
+        background: #efede9;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+    }
+
+    .product-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.35s ease;
+    }
+
+    .product-card:hover .product-media img {
+        transform: scale(1.04);
+    }
+
+    .product-body {
+        padding: 14px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+    }
+
+    @media (max-width: 820px) {
+        .collection-hero { grid-template-columns: 1fr; padding: 26px 20px; }
+    }
+</style>
+
+<section class="collection-hero">
+    <div>
+        <span class="col-eyebrow">ATELIER · Капсула категорії</span>
+        <h1 class="col-title">{{ category.name }}</h1>
+        <p style="color: #d8d3ca; max-width: 460px;">
+            Добірка моделей лінії {{ category.name }} з актуальною наявністю розмірів та швидким підбором.
+        </p>
+        <div class="col-stats">
+            <span class="stat-pill">Моделей: {{ total_items }}</span>
+            {% if min_p and max_p %}
+                <span class="stat-pill">{{ min_p }} – {{ max_p }} грн</span>
+            {% endif %}
+            <a href="{% url 'catalog' %}?category={{ category.slug }}" class="stat-pill" style="background: #fff; color: #141414; border-color: #fff; font-weight: 600;">
+                Усі фільтри →
+            </a>
+        </div>
+    </div>
+
+    {% if cover_images %}
+        <div class="collage">
+            {% for src in cover_images %}
+                <img src="{{ src }}" alt="{{ category.name }}">
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
+
+<div class="size-bar">
+    <div class="size-chips">
+        <span style="font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600;">
+            Розмір:
+        </span>
+        <a href="{% url 'category_detail' category.slug %}?sort={{ selected_sort }}" class="s-chip {% if not selected_size %}active{% endif %}">
+            Усі
+        </a>
+        {% for s in available_sizes %}
+            <a href="{% url 'category_detail' category.slug %}?size={{ s }}&sort={{ selected_sort }}" class="s-chip {% if s == selected_size %}active{% endif %}">
+                {{ s }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <form method="get" style="display: flex; align-items: center; gap: 8px;">
+        {% if selected_size %}<input type="hidden" name="size" value="{{ selected_size }}">{% endif %}
+        <select name="sort" onchange="this.form.submit()" style="padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);">
+            <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Новинки</option>
+            <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Від дешевших</option>
+            <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Від дорожчих</option>
+        </select>
+    </form>
+</div>
+
+<div class="col-grid">
+    {% for product in products %}
+        <a href="{% url 'product_detail' product.slug %}" class="product-card">
+            <div class="product-media">
+                {% if product.get_main_image %}
+                    <img src="{{ product.get_main_image }}" alt="{{ product.name }}">
+                {% else %}
+                    <span>Немає фото</span>
+                {% endif %}
+            </div>
+            <div class="product-body">
+                <div style="font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600;">
+                    {{ product.brand.name }}
+                </div>
+                <h3 style="font-size: 1rem; font-weight: 600;">{{ product.name }}</h3>
+                <div style="margin-top: auto; padding-top: 8px; font-weight: 700;">{{ product.price }} грн</div>
+            </div>
+        </a>
+    {% empty %}
+        <p style="color: var(--muted);">У цьому розмірі поки немає товарів.</p>
+    {% endfor %}
+</div>
+{% endblock %}

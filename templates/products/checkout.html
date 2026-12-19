@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Оформлення замовлення — ATELIER{% endblock %}
+
+{% block content %}
+<style>
+    .checkout-grid {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 28px;
+        align-items: start;
+    }
+
+    .box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+    }
+
+    .field {
+        margin-bottom: 14px;
+    }
+
+    .field label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .field input,
+    .field textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.94rem;
+    }
+
+    @media (max-width: 860px) {
+        .checkout-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<h1 style="font-size: 1.9rem; margin-bottom: 20px;">Оформлення замовлення</h1>
+
+<div class="checkout-grid">
+    <form method="post" class="box">
+        {% csrf_token %}
+        {% if error %}
+            <p style="color: #b42318; margin-bottom: 14px; font-weight: 600;">{{ error }}</p>
+        {% endif %}
+
+        <div class="field">
+            <label for="full_name">ПІБ *</label>
+            <input id="full_name" type="text" name="full_name" value="{{ initial.full_name|default:'' }}" required>
+        </div>
+
+        <div class="field">
+            <label for="email">Email *</label>
+            <input id="email" type="email" name="email" value="{{ initial.email|default:'' }}" required>
+        </div>
+
+        <div class="field">
+            <label for="phone">Телефон *</label>
+            <input id="phone" type="text" name="phone" value="{{ initial.phone|default:'' }}" required>
+        </div>
+
+        <div class="field">
+            <label for="shipping_address">Адреса доставки *</label>
+            <textarea id="shipping_address" name="shipping_address" rows="3" required>{{ initial.shipping_address|default:'' }}</textarea>
+        </div>
+
+        <div class="field">
+            <label for="comment">Коментар до замовлення</label>
+            <textarea id="comment" name="comment" rows="2"></textarea>
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%; padding: 13px;">Підтвердити замовлення</button>
+    </form>
+
+    <aside class="box">
+        <h2 style="font-size: 1.15rem; margin-bottom: 14px;">Ваше замовлення</h2>
+        {% for item in items %}
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.92rem;">
+                <span>{{ item.product.name }} ({{ item.variant.size }}) × {{ item.quantity }}</span>
+                <strong>{{ item.line_total }} грн</strong>
+            </div>
+        {% endfor %}
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 700;">
+            <span>Разом</span>
+            <span>{{ total_price }} грн</span>
+        </div>
+    </aside>
+</div>
+{% endblock %}

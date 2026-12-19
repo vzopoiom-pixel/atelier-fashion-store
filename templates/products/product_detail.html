@@ -1,0 +1,500 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} — ATELIER{% endblock %}
+
+{% block content %}
+<style>
+    .detail-modal {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 680px;
+        position: relative;
+    }
+
+    .detail-close {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        width: 36px;
+        height: 36px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+    }
+
+    .detail-close:hover {
+        border-color: var(--text);
+    }
+
+    .left-pane {
+        background: #e9e9e9;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+    }
+
+    .photo-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        aspect-ratio: 3 / 4;
+    }
+
+    .photo-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .photo-wrap.zoom img {
+        transform: scale(1.65);
+    }
+
+    .thumbs-strip {
+        display: flex;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        flex-wrap: wrap;
+    }
+
+    .thumb-img {
+        width: 52px;
+        height: 68px;
+        object-fit: cover;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        opacity: 0.72;
+        transition: opacity 0.15s, border-color 0.15s;
+    }
+
+    .thumb-img:hover,
+    .thumb-img.active {
+        opacity: 1;
+        border-color: var(--text);
+    }
+
+    .view-bar {
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .view-btns {
+        display: flex;
+        gap: 8px;
+    }
+
+    .view-btn {
+        padding: 7px 14px;
+        font-size: 0.84rem;
+        border: 1px solid var(--border);
+        background: #f2f1ef;
+        color: var(--text);
+        cursor: pointer;
+    }
+
+    .view-btn.active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+    }
+
+    .ratio {
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+
+    .right-pane {
+        padding: 40px 44px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .meta-line {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 10px;
+    }
+
+    .product-heading {
+        font-size: 2.15rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        margin-bottom: 14px;
+    }
+
+    .price-line {
+        font-size: 1.45rem;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .product-desc {
+        font-size: 0.96rem;
+        color: #2f2d2a;
+        margin-bottom: 24px;
+        max-width: 470px;
+    }
+
+    .color-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9rem;
+        margin-bottom: 22px;
+    }
+
+    .color-swatch {
+        width: 12px;
+        height: 16px;
+        display: inline-block;
+        background: #141414;
+        border: 1px solid rgba(0, 0, 0, 0.18);
+    }
+
+    .size-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.88rem;
+        margin-bottom: 10px;
+    }
+
+    .size-head span:last-child {
+        color: var(--muted);
+    }
+
+    .sizes-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 24px;
+    }
+
+    .size-btn {
+        min-width: 46px;
+        height: 40px;
+        padding: 0 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 0.88rem;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .size-btn.active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+    }
+
+    .size-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        text-decoration: line-through;
+    }
+
+    .cta-row {
+        display: grid;
+        grid-template-columns: 1fr 48px;
+        gap: 10px;
+        margin-bottom: 28px;
+    }
+
+    .add-btn {
+        height: 48px;
+        background: var(--accent);
+        color: #fff;
+        border: 1px solid var(--accent);
+        font-size: 0.94rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .add-btn:hover {
+        background: var(--accent-hover);
+    }
+
+    .fav-btn {
+        height: 48px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 1.15rem;
+        cursor: pointer;
+        color: var(--text);
+    }
+
+    .accordion {
+        border-top: 1px solid var(--border);
+    }
+
+    .acc-item {
+        border-bottom: 1px solid var(--border);
+    }
+
+    .acc-trigger {
+        width: 100%;
+        background: transparent;
+        border: none;
+        padding: 15px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--text);
+        cursor: pointer;
+        text-align: left;
+    }
+
+    .acc-body {
+        display: none;
+        padding-bottom: 16px;
+        font-size: 0.9rem;
+        color: #3d3a36;
+    }
+
+    .acc-item.open .acc-body {
+        display: block;
+    }
+
+    @media (max-width: 860px) {
+        .detail-modal {
+            grid-template-columns: 1fr;
+        }
+        .right-pane {
+            padding: 28px 22px;
+        }
+    }
+</style>
+
+<div class="detail-modal">
+    <a href="{% url 'catalog' %}" class="detail-close" aria-label="Повернутися до каталогу">×</a>
+
+    <div class="left-pane">
+        <div class="photo-wrap" id="photoWrap">
+            {% if product.get_main_image %}
+                <img id="mainPhoto" src="{{ product.get_main_image }}" alt="{{ product.name }}">
+            {% else %}
+                <span style="color: var(--muted);">Немає фото</span>
+            {% endif %}
+        </div>
+
+        {% if images|length > 1 %}
+            <div class="thumbs-strip">
+                {% for img in images %}
+                    <img
+                        src="{{ img.image.url }}"
+                        alt="{{ img.alt_text|default:product.name }}"
+                        class="thumb-img {% if forloop.first %}active{% endif %}"
+                        data-src="{{ img.image.url }}"
+                    >
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="view-bar">
+            <div class="view-btns">
+                <button type="button" class="view-btn active" id="viewFull">Загальний план</button>
+                <button type="button" class="view-btn" id="viewDetail">Збільшення деталі</button>
+            </div>
+            <span class="ratio">3:4</span>
+        </div>
+    </div>
+
+    <div class="right-pane">
+        <div class="meta-line">
+            {{ product.category.name }} · {{ product.brand.name }}
+            {% if variants %}
+                · <span id="skuText">{{ variants.0.sku }}</span>
+                · <span id="stockText">{% if variants.0.stock > 0 %}В наявності{% else %}Немає в наявності{% endif %}</span>
+            {% endif %}
+        </div>
+
+        <h1 class="product-heading">{{ product.name }}</h1>
+        <div class="price-line">{{ product.price }} грн</div>
+
+        {% if product.description %}
+            <p class="product-desc">{{ product.description }}</p>
+        {% endif %}
+
+        {% if variants %}
+            <div class="color-row">
+                <span
+                    class="color-swatch"
+                    id="colorSwatch"
+                    style="background: {{ variants.0.color_hex|default:'#141414' }};"
+                ></span>
+                <span>Колір: <span id="colorName">{{ variants.0.color_name }}</span></span>
+            </div>
+
+            <form method="post" action="{% url 'add_to_cart' %}">
+                {% csrf_token %}
+                <input type="hidden" name="variant_id" id="variantInput" value="">
+
+                <div class="size-head">
+                    <span>Оберіть розмір</span>
+                    <span id="selectedSizeLabel"></span>
+                </div>
+
+                <div class="sizes-grid" id="sizesGrid">
+                    {% for v in variants %}
+                        <button
+                            type="button"
+                            class="size-btn"
+                            data-id="{{ v.id }}"
+                            data-size="{{ v.size }}"
+                            data-color="{{ v.color_name }}"
+                            data-hex="{{ v.color_hex|default:'#141414' }}"
+                            data-sku="{{ v.sku }}"
+                            data-stock="{{ v.stock }}"
+                            {% if v.stock == 0 %}disabled{% endif %}
+                        >
+                            {{ v.size }}
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <div class="cta-row">
+                    <button type="submit" class="add-btn" id="addBtn">
+                        Додати до кошика · {{ product.price }} грн
+                    </button>
+                    <button type="button" class="fav-btn" id="favBtn" aria-label="В обране">♡</button>
+                </div>
+            </form>
+        {% else %}
+            <p style="color: var(--muted); margin-bottom: 24px;">
+                Варіації розмірів для цього товару ще не додані.
+            </p>
+        {% endif %}
+
+        <div class="accordion">
+
+
+        <div class="accordion">
+            <div class="acc-item open">
+                <button type="button" class="acc-trigger">
+                    <span>Склад та посадка</span>
+                    <span>⌃</span>
+                </button>
+                <div class="acc-body">
+                    {% if product.materials %}
+                        <p>— {{ product.materials }}</p>
+                    {% else %}
+                        <p>Уточнюйте склад в описі товару або при підтвердженні замовлення.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="acc-item">
+                <button type="button" class="acc-trigger">
+                    <span>Рекомендації з догляду</span>
+                    <span>⌄</span>
+                </button>
+                <div class="acc-body">
+                    <p>Дотримуйтесь рекомендацій на внутрішній етикетці виробу та уникайте високих температур при пранні.</p>
+                </div>
+            </div>
+
+            <div class="acc-item">
+                <button type="button" class="acc-trigger">
+                    <span>Доставка та оплата</span>
+                    <span>⌄</span>
+                </button>
+                <div class="acc-body">
+                    <p>Доставка по Україні 1–3 робочі дні. Оплата онлайн або при отриманні після примірки.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const photoWrap = document.getElementById('photoWrap');
+    const mainPhoto = document.getElementById('mainPhoto');
+    const viewFull = document.getElementById('viewFull');
+    const viewDetail = document.getElementById('viewDetail');
+
+    viewFull.addEventListener('click', () => {
+        photoWrap.classList.remove('zoom');
+        viewFull.classList.add('active');
+        viewDetail.classList.remove('active');
+    });
+
+    viewDetail.addEventListener('click', () => {
+        photoWrap.classList.add('zoom');
+        viewDetail.classList.add('active');
+        viewFull.classList.remove('active');
+    });
+
+    document.querySelectorAll('.thumb-img').forEach((thumb) => {
+        thumb.addEventListener('click', () => {
+            if (mainPhoto) mainPhoto.src = thumb.dataset.src;
+            document.querySelectorAll('.thumb-img').forEach((el) => el.classList.remove('active'));
+            thumb.classList.add('active');
+        });
+    });
+
+    const sizeButtons = Array.from(document.querySelectorAll('.size-btn:not(:disabled)'));
+    const variantInput = document.getElementById('variantInput');
+    const selectedSizeLabel = document.getElementById('selectedSizeLabel');
+    const colorName = document.getElementById('colorName');
+    const colorSwatch = document.getElementById('colorSwatch');
+    const skuText = document.getElementById('skuText');
+    const stockText = document.getElementById('stockText');
+    const addBtn = document.getElementById('addBtn');
+
+    function selectVariant(btn) {
+        sizeButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        variantInput.value = btn.dataset.id;
+        selectedSizeLabel.textContent = `Обрано: ${btn.dataset.size}`;
+        if (colorName) colorName.textContent = btn.dataset.color;
+        if (colorSwatch) colorSwatch.style.background = btn.dataset.hex;
+        if (skuText) skuText.textContent = btn.dataset.sku;
+        if (stockText) stockText.textContent = `В наявності (${btn.dataset.stock} шт.)`;
+    }
+
+    if (sizeButtons.length > 0) {
+        selectVariant(sizeButtons[0]);
+        sizeButtons.forEach((btn) => btn.addEventListener('click', () => selectVariant(btn)));
+    } else if (addBtn) {
+        addBtn.disabled = true;
+        addBtn.textContent = 'Немає в наявності';
+    }
+
+    document.querySelectorAll('.acc-trigger').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            const item = trigger.parentElement;
+            item.classList.toggle('open');
+            trigger.querySelector('span:last-child').textContent = item.classList.contains('open') ? '⌃' : '⌄';
+        });
+    });
+
+    const favBtn = document.getElementById('favBtn');
+    if (favBtn) {
+        favBtn.addEventListener('click', () => {
+            favBtn.textContent = favBtn.textContent.trim() === '♡' ? '♥' : '♡';
+        });
+    }
+</script>
+{% endblock %}
