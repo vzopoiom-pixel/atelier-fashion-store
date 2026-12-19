@@ -1,44 +1,67 @@
 import json
 from decimal import Decimal
-from .models import ProductVariant
+from .models import ProductVariant, PromoCode
 
 CART_COOKIE_NAME = 'cart'
-CART_COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 дней
+PROMO_COOKIE_NAME = 'promo_code'
+FAV_COOKIE_NAME = 'favorites'
+COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 дней
 
 
 def get_raw_cart(request):
-    """Читает словарь {'variant_id': quantity} из JSON-cookie."""
     raw = request.COOKIES.get(CART_COOKIE_NAME, '{}')
     try:
         data = json.loads(raw)
         if not isinstance(data, dict):
             return {}
-        cleaned = {}
-        for k, v in data.items():
-            qty = int(v)
-            if qty > 0:
-                cleaned[str(k)] = qty
-        return cleaned
+        return {str(k): int(v) for k, v in data.items() if int(v) > 0}
     except (ValueError, TypeError):
         return {}
 
 
 def save_raw_cart(response, cart_dict):
-    """Сохраняет словарь корзины в cookie в формате JSON."""
     response.set_cookie(
         CART_COOKIE_NAME,
         json.dumps(cart_dict),
-        max_age=CART_COOKIE_MAX_AGE,
+        max_age=COOKIE_MAX_AGE,
+        samesite='Lax',
+    )
+    return response
+
+
+def get_favorite_ids(request):
+    raw = request.COOKIES.get(FAV_COOKIE_NAME, '[]')
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, list):
+            return []
+        return [int(x) for x in data if str(x).isdigit()]
+    except (ValueError, TypeError):
+        return []
+
+
+def save_favorite_ids(response, fav_ids):
+    unique_ids = list(dict.fromkeys(int(x) for x in fav_ids))
+    response.set_cookie(
+        FAV_COOKIE_NAME,
+        json.dumps(unique_ids),
+        max_age=COOKIE_MAX_AGE,
         samesite='Lax',
     )
     return response
 
 
 def build_cart_context(request):
-    """Собирает товары из БД по данным cookie и считает итоговую сумму."""
     raw_cart = get_raw_cart(request)
     if not raw_cart:
-        return {'items': [], 'total_price': Decimal('0.00'), 'total_count': 0}
+        return {
+            'items': [],
+            'subtotal': Decimal('0.00'),
+            'discount_amount': Decimal('0.00'),
+            'promo': None,
+            'total_price': Decimal('0.00'),
+            'total_count': 0,
+        }
 
     variant_ids = [int(vid) for vid in raw_cart.keys() if vid.isdigit()]
     variants = (
@@ -49,7 +72,7 @@ def build_cart_context(request):
     variant_map = {str(v.id): v for v in variants}
 
     items = []
-    total_price = Decimal('0.00')
+    subtotal = Decimal('0.00')
     total_count = 0
 
     for vid, qty in raw_cart.items():
@@ -57,19 +80,37 @@ def build_cart_context(request):
         if not variant or variant.stock <= 0:
             continue
         safe_qty = min(qty, variant.stock)
-        line_total = variant.product.price * safe_qty
-        total_price += line_total
+        unit_price = variant.product.get_current_price()
+        line_total = unit_price * safe_qty
+        subtotal += line_total
         total_count += safe_qty
         items.append({
             'variant': variant,
             'product': variant.product,
+            'unit_price': unit_price,
             'quantity': safe_qty,
             'line_total': line_total,
             'can_increase': safe_qty < variant.stock,
         })
 
+    promo = None
+    discount_amount = Decimal('0.00')
+    code_str = request.COOKIES.get(PROMO_COOKIE_NAME, '').strip().upper()
+    if code_str:
+        candidate = PromoCode.objects.filter(code__iexact=code_str).first()
+        if candidate and candidate.is_valid_code():
+            promo = candidate
+            discount_amount = (
+                subtotal * Decimal(candidate.discount_percent) / Decimal('100')
+            ).quantize(Decimal('0.01'))
+
+    total_price = max(subtotal - discount_amount, Decimal('0.00'))
+
     return {
         'items': items,
+        'subtotal': subtotal,
+        'discount_amount': discount_amount,
+        'promo': promo,
         'total_price': total_price,
         'total_count': total_count,
     }

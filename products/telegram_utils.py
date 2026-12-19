@@ -2,12 +2,26 @@ import json
 import os
 import urllib.error
 import urllib.request
+from pathlib import Path
+from django.conf import settings
 
-DEFAULT_BOT_TOKEN = '9179173736:AAGMqdWM1x08csLADJJyUfoSLjD6mNwqrsw'
+
+def _load_env_file():
+    env_path = Path(settings.BASE_DIR) / '.env'
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
 
 
 def _detect_chat_id(api_host, token):
-    """Берёт chat_id из последнего сообщения, отправленного боту."""
     updates_url = f"https://{api_host}/bot{token}/getUpdates"
     try:
         with urllib.request.urlopen(updates_url, timeout=5) as resp:
@@ -24,7 +38,8 @@ def _detect_chat_id(api_host, token):
 
 
 def send_order_to_telegram(order, items):
-    token = os.environ.get('TELEGRAM_BOT_TOKEN', DEFAULT_BOT_TOKEN).strip()
+    _load_env_file()
+    token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
     if not token:
         return False
 
