@@ -122,7 +122,7 @@
                             Розмір: {{ item.variant.size }} · Колір: {{ item.variant.color_name }}
                         </div>
                         <div style="font-size: 0.82rem; color: var(--muted); margin-top: 2px;">
-                            На складі: {{ item.variant.stock }} шт. · {{ item.product.price }} грн / шт.
+                            На складі: {{ item.variant.stock }} шт. · {{ item.unit_price }} грн / шт.
                         </div>
                     </div>
 
@@ -159,6 +159,36 @@
                 <span style="color: var(--muted);">Товарів</span>
                 <span>{{ total_count }} шт.</span>
             </div>
+            <div class="summary-row">
+                <span style="color: var(--muted);">Сума</span>
+                <span>{{ subtotal }} грн</span>
+            </div>
+
+            <form method="post" action="{% url 'apply_promo' %}" style="display: flex; gap: 6px; margin: 14px 0;">
+                {% csrf_token %}
+                <input
+                    type="text"
+                    name="code"
+                    value="{{ promo.code|default:'' }}"
+                    placeholder="Промокод (ATELIER10)"
+                    style="flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);"
+                >
+                <button type="submit" class="btn btn-outline" style="padding: 8px 12px;">OK</button>
+            </form>
+
+            {% if promo %}
+                <div class="summary-row" style="color: #067647;">
+                    <span>Знижка ({{ promo.code }} −{{ promo.discount_percent }}%)</span>
+                    <span>−{{ discount_amount }} грн</span>
+                </div>
+                <form method="post" action="{% url 'remove_promo' %}" style="margin-bottom: 10px;">
+                    {% csrf_token %}
+                    <button type="submit" style="background: none; border: none; color: var(--muted); font-size: 0.8rem; cursor: pointer; text-decoration: underline;">
+                        Прибрати промокод
+                    </button>
+                </form>
+            {% endif %}
+
             <div class="summary-row summary-total">
                 <span>До сплати</span>
                 <span>{{ total_price }} грн</span>

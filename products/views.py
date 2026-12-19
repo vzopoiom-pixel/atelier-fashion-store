@@ -5,11 +5,16 @@ from django.contrib.auth.views import LoginView
 from django.db import transaction
 from django.db.models import Q, Min, Max
 from django.views.decorators.http import require_POST
+from .telegram_utils import send_order_to_telegram
 from .cart_utils import (
     CART_COOKIE_NAME,
+    PROMO_COOKIE_NAME,
+    COOKIE_MAX_AGE,
     build_cart_context,
     get_raw_cart,
     save_raw_cart,
+    get_favorite_ids,
+    save_favorite_ids,
 )
 from .forms import CustomUserCreationForm, UserProfileForm, ShippingAddressForm
 from .models import (
@@ -17,6 +22,7 @@ from .models import (
     Brand,
     Product,
     ProductVariant,
+    PromoCode,
     ShippingAddress,
     Order,
     OrderItem,
@@ -157,14 +163,15 @@ def product_detail_view(request, slug):
     product = get_object_or_404(Product, slug=slug, is_active=True)
     images = product.images.all().order_by('-is_main', 'order')
     variants = product.variants.all()
+    is_favorite = product.id in get_favorite_ids(request)
 
     context = {
         'product': product,
         'images': images,
         'variants': variants,
+        'is_favorite': is_favorite,
     }
     return render(request, 'products/product_detail.html', context)
-
 
 def cart_view(request):
     cart_data = build_cart_context(request)
@@ -218,6 +225,44 @@ def remove_from_cart_view(request, variant_id):
     return save_raw_cart(response, raw_cart)
 
 
+@require_POST
+def apply_promo_view(request):
+    code = request.POST.get('code', '').strip().upper()
+    response = redirect('cart')
+    promo = PromoCode.objects.filter(code__iexact=code).first()
+    if promo and promo.is_valid_code():
+        response.set_cookie(PROMO_COOKIE_NAME, promo.code.upper(), max_age=COOKIE_MAX_AGE, samesite='Lax')
+    else:
+        response.delete_cookie(PROMO_COOKIE_NAME)
+    return response
+
+
+@require_POST
+def remove_promo_view(request):
+    response = redirect('cart')
+    response.delete_cookie(PROMO_COOKIE_NAME)
+    return response
+
+
+def favorites_view(request):
+    fav_ids = get_favorite_ids(request)
+    products = Product.objects.filter(id__in=fav_ids, is_active=True)
+    return render(request, 'products/favorites.html', {'products': products, 'fav_ids': fav_ids})
+
+
+@require_POST
+def toggle_favorite_view(request, product_id):
+    get_object_or_404(Product, id=product_id, is_active=True)
+    fav_ids = get_favorite_ids(request)
+    if product_id in fav_ids:
+        fav_ids.remove(product_id)
+    else:
+        fav_ids.append(product_id)
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or 'catalog'
+    response = redirect(next_url)
+    return save_favorite_ids(response, fav_ids)
+
+
 def checkout_view(request):
     cart_data = build_cart_context(request)
     if not cart_data['items']:
@@ -246,6 +291,7 @@ def checkout_view(request):
         if not all([full_name, email, phone, shipping_address]):
             error = "Будь ласка, заповніть усі обов'язкові поля."
         else:
+            ordered_items = []
             with transaction.atomic():
                 order = Order.objects.create(
                     user=request.user if request.user.is_authenticated else None,
@@ -267,14 +313,26 @@ def checkout_view(request):
                     OrderItem.objects.create(
                         order=order,
                         variant=variant,
-                        price=variant.product.price,
+                        price=item['unit_price'],
                         quantity=qty,
                     )
                     variant.stock -= qty
                     variant.save(update_fields=['stock'])
+                    ordered_items.append({
+                        'variant': variant,
+                        'quantity': qty,
+                        'line_total': item['unit_price'] * qty,
+                    })
 
+                if cart_data['promo']:
+                    PromoCode.objects.filter(id=cart_data['promo'].id).update(
+                        used_count=cart_data['promo'].used_count + 1
+                    )
+
+            send_order_to_telegram(order, ordered_items)
             response = render(request, 'products/checkout_success.html', {'order': order})
             response.delete_cookie(CART_COOKIE_NAME)
+            response.delete_cookie(PROMO_COOKIE_NAME)
             return response
 
     context = {
@@ -283,7 +341,6 @@ def checkout_view(request):
         'initial': initial,
     }
     return render(request, 'products/checkout.html', context)
-
 
 def register_view(request):
     if request.user.is_authenticated:
@@ -304,17 +361,6 @@ def register_view(request):
 class CustomLoginView(LoginView):
     template_name = 'users/login.html'
     redirect_authenticated_user = True
-
-@login_required
-def profile_view(request):
-    user = request.user
-    addresses = user.addresses.all()
-    orders = (
-        Order.objects
-        .filter(Q(user=user) | Q(email__iexact=user.email))
-        .prefetch_related('items__variant__product')
-        .order_by('-created_at')
-    )
 
 
 @login_required
@@ -365,22 +411,39 @@ def delete_address_view(request, address_id):
     return redirect('profile')
 
 
+def _restore_order_stock(orders_queryset):
+    order_items = (
+        OrderItem.objects
+        .filter(order__in=orders_queryset)
+        .select_related('variant')
+    )
+    for item in order_items:
+        variant = ProductVariant.objects.select_for_update().get(id=item.variant_id)
+        variant.stock += item.quantity
+        variant.save(update_fields=['stock'])
+
+
 @login_required
 @require_POST
 def delete_order_view(request, order_id):
-    order = get_object_or_404(
-        Order,
-        Q(user=request.user) | Q(email__iexact=request.user.email),
-        id=order_id,
-    )
-    order.delete()
+    with transaction.atomic():
+        orders_qs = Order.objects.filter(
+            Q(user=request.user) | Q(email__iexact=request.user.email),
+            id=order_id,
+        )
+        order = get_object_or_404(orders_qs)
+        _restore_order_stock(Order.objects.filter(id=order.id))
+        order.delete()
     return redirect('profile')
 
 
 @login_required
 @require_POST
 def clear_orders_view(request):
-    Order.objects.filter(
-        Q(user=request.user) | Q(email__iexact=request.user.email)
-    ).delete()
+    with transaction.atomic():
+        orders_qs = Order.objects.filter(
+            Q(user=request.user) | Q(email__iexact=request.user.email)
+        )
+        _restore_order_stock(orders_qs)
+        orders_qs.delete()
     return redirect('profile')

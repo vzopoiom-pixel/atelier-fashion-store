@@ -178,6 +178,9 @@
             </form>
 
             <div class="user-actions">
+                <a href="{% url 'favorites' %}" class="btn btn-outline" style="padding: 7px 14px;">
+                    ♡ ({{ fav_count|default:0 }})
+                </a>
                 <a href="{% url 'cart' %}" class="btn btn-outline" style="padding: 7px 14px;">
                     Кошик ({{ cart_count|default:0 }})
                 </a>
